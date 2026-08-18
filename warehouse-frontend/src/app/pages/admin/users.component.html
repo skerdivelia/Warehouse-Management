@@ -1,0 +1,73 @@
+<app-navbar></app-navbar>
+
+<div class="shell">
+  <h2>User accounts</h2>
+  <p class="muted" style="margin-bottom: 20px;">Create and manage CLIENT, WAREHOUSE_MANAGER and SYSTEM_ADMIN accounts.</p>
+
+  @if (deleteError()) {
+    <div class="alert alert-error">{{ deleteError() }}</div>
+  }
+
+  <section class="card">
+    <h3>Create user</h3>
+    <form [formGroup]="userForm">
+      <div class="field-row">
+        <div class="field">
+          <label>Username</label>
+          <input formControlName="username" placeholder="jane.doe" />
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input formControlName="email" placeholder="jane@warehouse.com" type="email" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input formControlName="password" type="password" placeholder="••••••••" />
+        </div>
+        <div class="field">
+          <label>Role</label>
+          <select formControlName="role">
+            <option [value]="UserRole.CLIENT">CLIENT</option>
+            <option [value]="UserRole.WAREHOUSE_MANAGER">WAREHOUSE_MANAGER</option>
+            <option [value]="UserRole.SYSTEM_ADMIN">SYSTEM_ADMIN</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-primary" (click)="create()" [disabled]="userForm.invalid">
+          Create user
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table>
+      <tr>
+        <th>Username</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+      @for (u of users(); track u.id) {
+        <tr>
+          <td>{{ u.username }}</td>
+          <td class="muted">{{ u.email }}</td>
+          <td><span class="role-pill">{{ u.role }}</span></td>
+          <td>
+            <span class="stamp" [attr.data-status]="u.enabled ? 'FULFILLED' : 'CANCELED'">
+              {{ u.enabled ? 'Active' : 'Disabled' }}
+            </span>
+          </td>
+          <td>
+            <button type="button" class="btn-ghost" (click)="delete(u.id)">Delete</button>
+          </td>
+        </tr>
+      }
+    </table>
+    @if (users().length === 0) {
+      <div class="empty-state">No users yet.</div>
+    }
+  </div>
+</div>

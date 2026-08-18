@@ -1,0 +1,58 @@
+<div class="profile-page">
+
+  <div class="profile-card">
+
+    <div class="profile-header">
+
+      <div class="avatar">
+       {{ auth.username() }}
+      </div>
+
+      <div>
+        <h1>My Profile</h1>
+        <p>Manage your account information</p>
+      </div>
+
+    </div>
+
+    <div class="profile-info">
+
+      <div class="info-row">
+        <span class="label">Username</span>
+        <span class="value">
+          {{ auth.username() }}
+        </span>
+      </div>
+
+      <div class="info-row">
+        <span class="label">Role</span>
+        <span class="value">
+          {{ auth.role() }}
+        </span>
+      </div>
+
+    </div>
+
+    <div class="profile-actions">
+
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="changePassword()"
+      >
+        Change password
+      </button>
+
+    <button
+        type="button"
+        class="btn-secondary"
+        (click)="goBack()"
+        >
+        Back
+    </button>
+
+    </div>
+
+  </div>
+
+</div>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Warehouse Management System</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 1000px; margin: 20px auto; padding: 0 15px; background:#f5f6f8; }
+  h1 { color: #2c3e50; }
+  .card { background: white; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  input, select, button { padding: 8px; margin: 4px 0; }
+  input, select { width: 100%; box-sizing: border-box; }
+  button { background: #2c3e50; color: white; border: none; border-radius: 4px; cursor: pointer; padding: 8px 14px; }
+  button:hover { background: #1a252f; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; font-size: 14px; }
+  th { background: #ecf0f1; }
+  .hidden { display: none; }
+  #status { color: #c0392b; font-weight: bold; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  pre { background:#eee; padding:8px; border-radius:4px; overflow:auto; max-height:200px; }
+</style>
+</head>
+<body>
+
+<h1>Warehouse Management System</h1>
+<div id="status"></div>
+
+<!-- LOGIN -->
+<div class="card" id="loginCard">
+  <h2>Login</h2>
+  <input id="username" placeholder="username (try: admin / manager / client)">
+  <input id="password" type="password" placeholder="password (admin123 / manager123 / client123)">
+  <button onclick="login()">Login</button>
+  <p style="font-size:12px;color:#666">Seeded demo accounts: admin/admin123, manager/manager123, client/client123</p>
+</div>
+
+<div id="app" class="hidden">
+  <div class="card">
+    Logged in as <b id="whoami"></b> (<span id="whorole"></span>)
+    <button onclick="logout()" style="float:right">Logout</button>
+  </div>
+
+  <!-- CLIENT VIEW -->
+  <div id="clientView" class="hidden">
+    <div class="card">
+      <h2>Create Order</h2>
+      <div id="newOrderItems"></div>
+      <button onclick="addOrderItemRow()">+ Add item line</button>
+      <br><br>
+      <button onclick="createOrder()">Create Order</button>
+    </div>
+    <div class="card">
+      <h2>My Orders</h2>
+      <select id="clientStatusFilter" onchange="loadClientOrders()">
+        <option value="">All statuses</option>
+        <option>CREATED</option><option>AWAITING_APPROVAL</option><option>APPROVED</option>
+        <option>DECLINED</option><option>UNDER_DELIVERY</option><option>FULFILLED</option><option>CANCELED</option>
+      </select>
+      <div id="clientOrders"></div>
+    </div>
+  </div>
+
+  <!-- MANAGER VIEW -->
+  <div id="managerView" class="hidden">
+    <div class="card">
+      <h2>All Orders</h2>
+      <select id="managerStatusFilter" onchange="loadManagerOrders()">
+        <option value="">All statuses</option>
+        <option>CREATED</option><option>AWAITING_APPROVAL</option><option>APPROVED</option>
+        <option>DECLINED</option><option>UNDER_DELIVERY</option><option>FULFILLED</option><option>CANCELED</option>
+      </select>
+      <div id="managerOrders"></div>
+    </div>
+    <div class="card">
+      <h2>Inventory Items</h2>
+      <div class="row">
+        <input id="itemName" placeholder="Name">
+        <input id="itemQty" placeholder="Quantity" type="number">
+        <input id="itemPrice" placeholder="Unit Price" type="number">
+      </div>
+      <div class="row">
+        <input id="itemLength" placeholder="Length (m)" type="number">
+        <input id="itemWidth" placeholder="Width (m)" type="number">
+        <input id="itemHeight" placeholder="Height (m)" type="number">
+      </div>
+      <button onclick="createItem()">Add Item</button>
+      <div id="itemsList"></div>
+    </div>
+    <div class="card">
+      <h2>Trucks</h2>
+      <div class="row">
+        <input id="truckChassis" placeholder="Chassis number">
+        <input id="truckPlate" placeholder="License plate">
+        <input id="truckVolume" placeholder="Container volume (m3)" type="number">
+      </div>
+      <button onclick="createTruck()">Add Truck</button>
+      <div id="trucksList"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="adminView" class="hidden">
+    <div class="card">
+      <h2>Users</h2>
+      <div class="row">
+        <input id="newUsername" placeholder="Username">
+        <input id="newEmail" placeholder="Email">
+        <input id="newPassword" placeholder="Password" type="password">
+        <select id="newRole"><option>CLIENT</option><option>WAREHOUSE_MANAGER</option><option>SYSTEM_ADMIN</option></select>
+      </div>
+      <button onclick="createUser()">Create User</button>
+      <div id="usersList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let token = localStorage.getItem('wms_token') || null;
+let role = localStorage.getItem('wms_role') || null;
+let username = localStorage.getItem('wms_username') || null;
+
+function showStatus(msg, isError=true) {
+  const el = document.getElementById('status');
+  el.style.color = isError ? '#c0392b' : '#27ae60';
+  el.innerText = msg || '';
+}
+
+async function api(path, method='GET', body=null) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : null });
+  if (!res.ok) {
+    let msg = 'Request failed (' + res.status + ')';
+    try { const j = await res.json(); msg = j.message || JSON.stringify(j.errors) || msg; } catch(e) {}
+    showStatus(msg);
+    throw new Error(msg);
+  }
+  showStatus('');
+  if (res.status === 204) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function login() {
+  try {
+    const data = await api('/api/auth/login', 'POST', {
+      username: document.getElementById('username').value,
+      password: document.getElementById('password').value
+    });
+    token = data.token; role = data.role; username = data.username;
+    localStorage.setItem('wms_token', token);
+    localStorage.setItem('wms_role', role);
+    localStorage.setItem('wms_username', username);
+    initApp();
+  } catch (e) { console.error(e); }
+}
+
+function logout() {
+  localStorage.clear(); token = null; role = null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('loginCard').classList.remove('hidden');
+}
+
+function initApp() {
+  document.getElementById('loginCard').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('whoami').innerText = username;
+  document.getElementById('whorole').innerText = role;
+  ['clientView','managerView','adminView'].forEach(id => document.getElementById(id).classList.add('hidden'));
+
+  if (role === 'CLIENT') { document.getElementById('clientView').classList.remove('hidden'); loadItemsForOrderForm(); loadClientOrders(); }
+  if (role === 'WAREHOUSE_MANAGER') { document.getElementById('managerView').classList.remove('hidden'); loadManagerOrders(); loadItems(); loadTrucks(); }
+  if (role === 'SYSTEM_ADMIN') { document.getElementById('adminView').classList.remove('hidden'); loadUsers(); }
+}
+
+// ---------- CLIENT ----------
+let availableItemsCache = [];
+async function loadItemsForOrderForm() {
+  availableItemsCache = await api('/api/items');
+  if (document.getElementById('newOrderItems').children.length === 0) addOrderItemRow();
+}
+function addOrderItemRow() {
+  const div = document.createElement('div');
+  div.className = 'row';
+  const options = availableItemsCache.map(i => `<option value="${i.id}">${i.name} (stock: ${i.quantity})</option>`).join('');
+  div.innerHTML = `<select class="oi-item">${options}</select>
+                    <input class="oi-qty" type="number" placeholder="Qty" value="1">
+                    <input class="oi-deadline" type="date">`;
+  document.getElementById('newOrderItems').appendChild(div);
+}
+async function createOrder() {
+  const rows = document.querySelectorAll('#newOrderItems .row');
+  const items = Array.from(rows).map(r => ({
+    itemId: parseInt(r.querySelector('.oi-item').value),
+    quantity: parseInt(r.querySelector('.oi-qty').value),
+    deadlineDate: r.querySelector('.oi-deadline').value || null
+  }));
+  await api('/api/orders', 'POST', { items });
+  showStatus('Order created', false);
+  loadClientOrders();
+}
+async function loadClientOrders() {
+  const status = document.getElementById('clientStatusFilter').value;
+  const orders = await api('/api/orders' + (status ? '?status=' + status : ''));
+  const el = document.getElementById('clientOrders');
+  el.innerHTML = orders.map(o => `
+    <div class="card">
+      <b>${o.orderNumber}</b> — ${o.status} ${o.declineReason ? '(' + o.declineReason + ')' : ''}<br>
+      Items: ${o.items.map(i => i.itemName + ' x' + i.requestedQuantity).join(', ') || '(none)'}<br>
+      ${(o.status==='CREATED'||o.status==='DECLINED') ? `<button onclick="submitOrder(${o.id})">Submit</button>` : ''}
+      ${(o.status!=='FULFILLED'&&o.status!=='UNDER_DELIVERY'&&o.status!=='CANCELED') ? `<button onclick="cancelOrder(${o.id})">Cancel</button>` : ''}
+    </div>`).join('') || '<p>No orders</p>';
+}
+async function submitOrder(id) { await api(`/api/orders/${id}/submit`, 'POST'); loadClientOrders(); }
+async function cancelOrder(id) { await api(`/api/orders/${id}/cancel`, 'POST'); loadClientOrders(); }
+
+// ---------- MANAGER ----------
+async function loadManagerOrders() {
+  const status = document.getElementById('managerStatusFilter').value;
+  const orders = await api('/api/manager/orders' + (status ? '?status=' + status : ''));
+  document.getElementById('managerOrders').innerHTML = `
+    <table><tr><th>Order #</th><th>Status</th><th>Client</th><th>Submitted</th><th>Actions</th></tr>
+    ${orders.map(o => `<tr>
+        <td>${o.orderNumber}</td><td>${o.status}</td><td>${o.clientUsername}</td><td>${o.submittedDate || '-'}</td>
+        <td>
+          ${o.status==='AWAITING_APPROVAL' ? `<button onclick="approveOrder(${o.id})">Approve</button>
+          <button onclick="declineOrder(${o.id})">Decline</button>` : ''}
+          ${o.status==='APPROVED' ? `<button onclick="viewDates(${o.id})">Schedule delivery</button>` : ''}
+        </td>
+      </tr>`).join('')}
+    </table>
+    <div id="deliveryPanel"></div>`;
+}
+async function approveOrder(id) { await api(`/api/manager/orders/${id}/approve`, 'POST'); loadManagerOrders(); }
+async function declineOrder(id) {
+  const reason = prompt('Reason for declining (optional):') || '';
+  await api(`/api/manager/orders/${id}/decline`, 'POST', { reason });
+  loadManagerOrders();
+}
+async function viewDates(orderId) {
+  const dates = await api(`/api/manager/orders/${orderId}/delivery/available-dates`);
+  const trucks = await api('/api/trucks');
+  document.getElementById('deliveryPanel').innerHTML = `
+    <div class="card">
+      <b>Available dates for order ${orderId}:</b> ${dates.join(', ') || 'none available'}<br>
+      <select id="deliveryDate">${dates.map(d => `<option>${d}</option>`).join('')}</select>
+      <div>${trucks.map(t => `<label><input type="checkbox" value="${t.id}" class="truckCheck"> ${t.licensePlate} (${t.containerVolume} m3)</label><br>`).join('')}</div>
+      <button onclick="scheduleDelivery(${orderId})">Schedule</button>
+    </div>`;
+}
+async function scheduleDelivery(orderId) {
+  const date = document.getElementById('deliveryDate').value;
+  const truckIds = Array.from(document.querySelectorAll('.truckCheck:checked')).map(c => parseInt(c.value));
+  await api(`/api/manager/orders/${orderId}/delivery/schedule`, 'POST', { date, truckIds });
+  showStatus('Delivery scheduled', false);
+  loadManagerOrders();
+}
+
+async function loadItems() {
+  const items = await api('/api/items');
+  availableItemsCache = items;
+  document.getElementById('itemsList').innerHTML = `
+    <table><tr><th>Name</th><th>Qty</th><th>Price</th><th>Volume (m3)</th><th></th></tr>
+    ${items.map(i => `<tr><td>${i.name}</td><td>${i.quantity}</td><td>${i.unitPrice}</td><td>${i.packageVolume}</td>
+      <td><button onclick="deleteItem(${i.id})">Delete</button></td></tr>`).join('')}
+    </table>`;
+}
+async function createItem() {
+  await api('/api/items', 'POST', {
+    name: document.getElementById('itemName').value,
+    quantity: parseInt(document.getElementById('itemQty').value),
+    unitPrice: parseFloat(document.getElementById('itemPrice').value),
+    length: parseFloat(document.getElementById('itemLength').value),
+    width: parseFloat(document.getElementById('itemWidth').value),
+    height: parseFloat(document.getElementById('itemHeight').value)
+  });
+  loadItems();
+}
+async function deleteItem(id) { await api(`/api/items/${id}`, 'DELETE'); loadItems(); }
+
+async function loadTrucks() {
+  const trucks = await api('/api/trucks');
+  document.getElementById('trucksList').innerHTML = `
+    <table><tr><th>Chassis</th><th>Plate</th><th>Volume</th><th></th></tr>
+    ${trucks.map(t => `<tr><td>${t.chassisNumber}</td><td>${t.licensePlate}</td><td>${t.containerVolume}</td>
+      <td><button onclick="deleteTruck(${t.id})">Delete</button></td></tr>`).join('')}
+    </table>`;
+}
+async function createTruck() {
+  await api('/api/trucks', 'POST', {
+    chassisNumber: document.getElementById('truckChassis').value,
+    licensePlate: document.getElementById('truckPlate').value,
+    containerVolume: parseFloat(document.getElementById('truckVolume').value)
+  });
+  loadTrucks();
+}
+async function deleteTruck(id) { await api(`/api/trucks/${id}`, 'DELETE'); loadTrucks(); }
+
+// ---------- ADMIN ----------
+async function loadUsers() {
+  const users = await api('/api/users');
+  document.getElementById('usersList').innerHTML = `
+    <table><tr><th>Username</th><th>Email</th><th>Role</th><th>Enabled</th><th></th></tr>
+    ${users.map(u => `<tr><td>${u.username}</td><td>${u.email}</td><td>${u.role}</td><td>${u.enabled}</td>
+      <td><button onclick="deleteUser(${u.id})">Delete</button></td></tr>`).join('')}
+    </table>`;
+}
+async function createUser() {
+  await api('/api/users', 'POST', {
+    username: document.getElementById('newUsername').value,
+    email: document.getElementById('newEmail').value,
+    password: document.getElementById('newPassword').value,
+    role: document.getElementById('newRole').value
+  });
+  loadUsers();
+}
+async function deleteUser(id) { await api(`/api/users/${id}`, 'DELETE'); loadUsers(); }
+
+// auto-login if token exists
+if (token && role) initApp();
+</script>
+</body>
+</html>

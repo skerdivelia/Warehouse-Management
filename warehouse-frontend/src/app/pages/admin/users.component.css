@@ -1,0 +1,9 @@
+.role-pill {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.03em;
+  background: var(--color-neutral-bg);
+  color: var(--color-steel);
+  padding: 3px 8px;
+  border-radius: 4px;
+}

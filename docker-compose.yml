@@ -1,0 +1,41 @@
+services:
+
+  backend:
+    build: ./warehouse-system
+    container_name: warehouse-backend
+    ports:
+      # Published so Swagger and the H2 console stay reachable directly. The frontend
+      # does not need this: it reaches the backend over the internal network.
+      - "8082:8082"
+    environment:
+      # Overrides app.jwt.secret from application.yml (Spring relaxed binding).
+      # Replace this before running anywhere that is not a local demo.
+      APP_JWT_SECRET: "ChangeThisSuperSecretKeyForJwtSigningInProdEnvVar123456"
+    volumes:
+      # The H2 file database and the log4j2 output live outside the container so a
+      # rebuild does not wipe the seeded users, items and orders.
+      - warehouse-data:/app/data
+      - warehouse-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082/api-docs"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build: ./warehouse-frontend
+    container_name: warehouse-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      backend:
+        # nginx exits at startup if it cannot resolve the backend hostname, so it
+        # waits for the healthcheck rather than merely for the container to exist.
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  warehouse-data:
+  warehouse-logs:

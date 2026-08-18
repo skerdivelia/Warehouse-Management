@@ -1,0 +1,187 @@
+<app-navbar></app-navbar>
+
+<div class="shell">
+  <h2>Your orders</h2>
+  <p class="muted" style="margin-bottom: 20px;">Build a new order, then submit it for warehouse approval.</p>
+
+  @if (successMessage()) {
+    <app-flash-message [message]="successMessage()" type="success" title="Done" />
+  }
+
+  <section class="card">
+    <h3>New order</h3>
+
+    @if (formError()) {
+      <app-flash-message [message]="formError()" [title]="formErrorTitle()" type="error" />
+    }
+
+    <form [formGroup]="newOrderForm">
+      <div class="field" style="max-width: 220px; margin-bottom: 16px;">
+        <label>Delivery deadline (same for all items)</label>
+        <input type="date" formControlName="deadlineDate" [min]="minDeadline" />
+        <p class="muted" style="margin-top: 4px;">Must be at least tomorrow — deliveries start the next day.</p>
+      </div>
+
+      <div formArrayName="lines">
+        @for (line of lines.controls; let i = $index; track i) {
+          <div [formGroupName]="i" class="order-line">
+            <div class="field" style="flex: 2;">
+              <label>Item</label>
+              <select formControlName="itemId" (change)="onLineItemChange(i)">
+                @for (it of availableItems(); track it.id) {
+                  <option [value]="it.id" [disabled]="it.availableQuantity === 0">
+                    {{ it.name }} — {{ it.availableQuantity }} available
+                  </option>
+                }
+              </select>
+              <span class="muted hint-slot"></span>
+            </div>
+            <div class="field" style="max-width: 120px;">
+              <label>Qty</label>
+              <input
+                type="number"
+                formControlName="quantity"
+                min="1"
+                [max]="maxQuantityForLine(i)"
+                (change)="onLineItemChange(i)"
+              />
+              <span class="muted hint-slot">{{ stockHint(maxQuantityForLine(i)) }}</span>
+            </div>
+            @if (lines.length > 1) {
+              <button type="button" class="btn-ghost remove-line" (click)="removeLine(i)">✕</button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-secondary" (click)="addLine()">+ Add line</button>
+        <button type="button" class="btn-primary" (click)="createOrder()" [disabled]="newOrderForm.invalid">
+          Create order
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <div class="filter-row">
+      <h3 style="margin: 0;">Order history</h3>
+      <select (change)="onStatusFilterChange($event)" [value]="statusFilter()">
+        <option value="">All statuses</option>
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ statusLabel(s) }}</option>
+        }
+      </select>
+    </div>
+
+    <p class="muted" style="margin: 8px 0 16px;">Sorted by newest first.</p>
+
+    @for (o of orders(); track o.id) {
+      <div class="manifest" [attr.data-status]="o.status">
+        <div class="manifest-head">
+          <span class="code order-number">{{ o.orderNumber }}</span>
+          <span class="stamp" [attr.data-status]="o.status">{{ statusLabel(o.status) }}</span>
+        </div>
+        <p class="muted" style="margin: 4px 0 8px;">{{ orderDateLabel(o) }}</p>
+
+        @if (orderError(o.id)) {
+          <app-flash-message [message]="orderError(o.id)" type="error" title="Action failed" />
+        }
+
+        @if (o.declineReason) {
+          <p class="muted decline-reason">Decline reason: {{ o.declineReason }}</p>
+        }
+
+        @if (o.items[0]?.deadlineDate) {
+          <p class="muted">Deadline: {{ o.items[0].deadlineDate }}</p>
+        }
+
+        @if (!isEditable(o)) {
+          <div class="muted">{{ itemsSummary(o) }}</div>
+        }
+
+        @if (isEditable(o) && o.items.length) {
+          <table class="items-table">
+            @for (it of o.items; track it.id) {
+              <tr>
+                <td>{{ it.itemName }}</td>
+                <td style="width: 110px;">
+                  <input
+                    type="number"
+                    min="1"
+                    [max]="maxQuantityForOrderItem(o, it.id)"
+                    [value]="it.requestedQuantity"
+                    (change)="modifyQuantity(o.id, it.id, $event)"
+                  />
+                  <span class="muted" style="font-size: 11px; display: block;">
+                    {{ stockHint(maxQuantityForOrderItem(o, it.id)) }}
+                  </span>
+                </td>
+                <td style="width: 80px;">
+                  <button type="button" class="btn-ghost" (click)="removeItem(o.id, it.id)">
+                    Remove line
+                  </button>
+                </td>
+              </tr>
+            }
+          </table>
+        }
+
+        @if (isEditable(o)) {
+          <div class="add-item-row">
+            <select [value]="addItemSelections()[o.id]" (change)="onAddItemSelectionChange(o.id, $event)">
+                @for (it of availableItems(); track it.id) {
+                  <option [value]="it.id" [disabled]="it.availableQuantity === 0">
+                    {{ it.name }} — {{ it.availableQuantity }} available
+                  </option>
+                }
+            </select>
+            <input
+              type="number"
+              min="1"
+              [max]="maxQuantityForAddItem(o.id)"
+              [value]="addQtySelections()[o.id]"
+              (change)="onAddQtyChange(o.id, $event)"
+              style="width: 70px;"
+            />
+            @if (!o.items.length) {
+              <input
+                type="date"
+                [value]="addDeadlineSelections()[o.id]"
+                [min]="minDeadline"
+                (change)="onAddDeadlineChange(o.id, $event)"
+              />
+            } @else {
+              <span class="muted">Deadline: {{ o.items[0].deadlineDate }}</span>
+            }
+            <button type="button" class="btn-secondary" (click)="addItem(o.id)">+ Add item</button>
+          </div>
+        }
+
+        <div class="actions">
+          @if (o.status === OrderStatus.CREATED || o.status === OrderStatus.DECLINED) {
+            <button type="button" class="btn-primary" (click)="submit(o.id)">
+              Submit for approval
+            </button>
+          }
+          @if (!['FULFILLED', 'UNDER_DELIVERY', 'CANCELED'].includes(o.status)) {
+            <button type="button" class="btn-danger" (click)="cancel(o.id)">
+              Cancel order
+            </button>
+          }
+        </div>
+
+        @if (!['FULFILLED', 'UNDER_DELIVERY', 'CANCELED'].includes(o.status)) {
+          <p class="muted" style="margin-top: 8px; font-size: 12px;">
+            <strong>Cancel order</strong> changes the status to Canceled (the order stays in history).
+            <strong>Remove line</strong> deletes an item from a draft order.
+          </p>
+        }
+      </div>
+    }
+
+    @if (orders().length === 0) {
+      <div class="empty-state">No orders match this filter yet.</div>
+    }
+  </section>
+</div>

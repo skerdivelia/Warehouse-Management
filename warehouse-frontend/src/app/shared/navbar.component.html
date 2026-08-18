@@ -1,0 +1,35 @@
+<nav class="navbar">
+  <div class="brand">
+    <span class="brand-mark">WMS</span>
+    <span class="brand-name">Warehouse</span>
+  </div>
+
+  @if (role() === UserRole.CLIENT) {
+    <div class="links">
+      <a routerLink="/client/orders" routerLinkActive="active">Orders</a>
+    </div>
+  } @else if (role() === UserRole.WAREHOUSE_MANAGER) {
+    <div class="links">
+      <a routerLink="/manager/orders" routerLinkActive="active">Orders</a>
+      <a routerLink="/manager/items" routerLinkActive="active">Items</a>
+      <a routerLink="/manager/trucks" routerLinkActive="active">Trucks</a>
+    </div>
+  } @else if (role() === UserRole.SYSTEM_ADMIN) {
+    <div class="links">
+      <a routerLink="/admin/users" routerLinkActive="active">Users</a>
+      <a routerLink="/admin/settings" routerLinkActive="active">Settings</a>
+    </div>
+  }
+
+  <div class="session">
+    @if (role() === "CLIENT") {
+      <a routerLink="/profile"> 
+      <span class="who">{{ username() }} </span>
+     </a>
+    }@else {
+     <span class="who">{{ username() }} </span>
+    }
+    <span class="role-tag">{{ role() }}</span>
+    <button class="btn-ghost" (click)="logout()">Log out</button>
+  </div>
+</nav>

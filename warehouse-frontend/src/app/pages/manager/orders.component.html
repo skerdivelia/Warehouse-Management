@@ -1,0 +1,304 @@
+<app-navbar></app-navbar>
+
+<div class="shell">
+  <div class="filter-row">
+    <h2 style="margin: 0;">All orders</h2>
+    <label for="status-filter">Filter by status:</label>
+    <select id="status-filter" (change)="onStatusFilterChange($event)" [value]="statusFilter()">
+      <option value="">All statuses</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ statusLabel(s) }}</option>
+      }
+    </select>
+  </div>
+
+  <p class="muted" style="margin-bottom: 16px;">
+    Sorted by newest first. Click <strong>View details</strong> to inspect items, volumes, and deadlines.
+  </p>
+
+  @if (successMessage()) {
+    <app-flash-message [message]="successMessage()" type="success" title="Success" />
+  }
+
+  @if (operationError()) {
+    <app-flash-message [message]="operationError()" type="error" title="Action failed" />
+  }
+
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table>
+      <tr>
+        <th>Order</th>
+        <th>Status</th>
+        <th>Client</th>
+        <th>Items</th>
+        <th>Date</th>
+        <th></th>
+      </tr>
+      @for (o of orders(); track o.id) {
+        <tr [class.row-expanded]="detailOrder()?.id === o.id">
+          <td class="code">{{ o.orderNumber }}</td>
+          <td><span class="stamp" [attr.data-status]="o.status">{{ statusLabel(o.status) }}</span></td>
+          <td>{{ o.clientUsername || '—' }}</td>
+          <td class="muted">{{ o.itemCount ?? '—' }}</td>
+          <td class="muted">{{ sortLabel(o) }}</td>
+          <td class="row-actions">
+            <button type="button" class="btn-ghost" (click)="viewDetail(o.id)">
+              {{ detailOrder()?.id === o.id ? 'Hide' : 'View details' }}
+            </button>
+            @if (o.status === OrderStatus.AWAITING_APPROVAL) {
+              <button
+                type="button"
+                class="btn-primary"
+                (click)="approve(o.id)"
+                [disabled]="operationLoading() === o.id"
+              >
+                {{ operationLoading() === o.id ? 'Processing...' : 'Approve' }}
+              </button>
+              <button
+                type="button"
+                class="btn-danger"
+                (click)="decline(o.id)"
+                [disabled]="operationLoading() === o.id"
+              >
+                Decline
+              </button>
+            } @else if (o.status === OrderStatus.APPROVED) {
+              <button
+                type="button"
+                class="btn-secondary"
+                (click)="openScheduling(o.id)"
+              >
+                Schedule delivery
+              </button>
+            }
+          </td>
+        </tr>
+
+        @if (detailOrder()?.id === o.id && detailOrder()) {
+          <tr class="detail-row">
+            <td colspan="6">
+              <section class="order-detail-panel">
+                @if (detailLoading()) {
+                  <p class="muted">Loading order details...</p>
+                } @else {
+                  <div class="detail-grid">
+                    <div>
+                      <strong>Order</strong>
+                      <div class="code">{{ detailOrder()!.orderNumber }}</div>
+                    </div>
+                    <div>
+                      <strong>Status</strong>
+                      <div>{{ statusLabel(detailOrder()!.status) }}</div>
+                    </div>
+                    <div>
+                      <strong>Client</strong>
+                      <div>{{ detailOrder()!.clientUsername }}</div>
+                    </div>
+                    <div>
+                      <strong>Created</strong>
+                      <div>{{ formatDate(detailOrder()!.createdDate) }}</div>
+                    </div>
+                    <div>
+                      <strong>Submitted</strong>
+                      <div>{{ formatDate(detailOrder()!.submittedDate) }}</div>
+                    </div>
+                    <div>
+                      <strong>Total volume</strong>
+                      <div>{{ formatVolume(orderVolume(detailOrder())) }}</div>
+                    </div>
+                  </div>
+
+                  @if (detailOrder()!.declineReason) {
+                    <p class="decline-note">Previous decline reason: {{ detailOrder()!.declineReason }}</p>
+                  }
+
+                  <table class="items-table">
+                    <tr>
+                      <th>Item</th>
+                      <th>Qty</th>
+                      <th>Unit volume</th>
+                      <th>Line volume</th>
+                      <th>Deadline</th>
+                    </tr>
+                    @for (item of detailOrder()!.items; track item.id) {
+                      <tr>
+                        <td>{{ item.itemName }}</td>
+                        <td>{{ item.requestedQuantity }}</td>
+                        <td>{{ formatVolume(item.packageVolume ?? 0) }}</td>
+                        <td>{{ formatVolume(lineVolume(item)) }}</td>
+                        <td>{{ item.deadlineDate || '—' }}</td>
+                      </tr>
+                    }
+                  </table>
+
+                  @if (detailOrder()!.status === OrderStatus.APPROVED) {
+                    <div class="actions" style="margin-top: 12px;">
+                      <button type="button" class="btn-secondary" (click)="openScheduling(detailOrder()!.id)">
+                        Schedule delivery for this order
+                      </button>
+                    </div>
+                  }
+                }
+              </section>
+            </td>
+          </tr>
+        }
+      }
+    </table>
+    @if (orders().length === 0) {
+      <div class="empty-state">No orders match this filter.</div>
+    }
+  </div>
+
+  @if (schedulingOrderId() && schedulingOrder()) {
+    <section class="card scheduling-panel">
+      <h3>Schedule delivery — {{ schedulingOrder()!.orderNumber }}</h3>
+
+      <div class="hint-box">
+        <strong>Scheduling rules (from system config):</strong>
+        Delivery dates start <strong>today</strong>, within the admin window of
+        <strong>{{ schedulingInfo()?.schedulingWindowDays ?? '—' }} days</strong> (max 30),
+        on <strong>weekdays only</strong>, on or before the <strong>client deadline</strong>,
+        when enough <strong>free truck capacity</strong> exists.
+        <br /><br />
+        <strong>Why multiple trucks?</strong> The specification allows selecting
+        <strong>1 or more trucks</strong> when their <em>combined</em> volume covers the order.
+        Each truck still does only one delivery per day.
+      </div>
+
+      <div class="detail-grid" style="margin-bottom: 16px;">
+        <div><strong>Client deadline</strong><div>{{ schedulingInfo()?.clientDeadline || '—' }}</div></div>
+        <div><strong>Order volume</strong><div>{{ formatVolume(schedulingInfo()?.requiredVolume ?? orderVolume(schedulingOrder())) }}</div></div>
+        <div><strong>Earliest delivery</strong><div>{{ schedulingInfo()?.earliestDeliveryDate || '—' }} (weekends excluded)</div></div>
+        <div><strong>Latest delivery</strong><div>{{ schedulingInfo()?.latestDeliveryDate || '—' }}</div></div>
+        <div><strong>Scheduling window</strong><div>{{ schedulingInfo()?.schedulingWindowDays ?? '—' }} days</div></div>
+        <div><strong>Fleet capacity</strong><div>{{ formatVolume(schedulingInfo()?.totalFleetCapacity ?? 0) }} ({{ schedulingInfo()?.registeredTrucks ?? 0 }} trucks)</div></div>
+      </div>
+
+      <table class="items-table" style="margin-bottom: 16px;">
+        <tr><th>Item</th><th>Qty</th><th>Line volume</th></tr>
+        @for (item of schedulingOrder()!.items; track item.id) {
+          <tr>
+            <td>{{ item.itemName }}</td>
+            <td>{{ item.requestedQuantity }}</td>
+            <td>{{ formatVolume(lineVolume(item)) }}</td>
+          </tr>
+        }
+      </table>
+
+      @if (schedulingInfo()?.blockingReasons?.length) {
+        <app-flash-message
+          [message]="schedulingInfo()!.blockingReasons.join(' ')"
+          type="warning"
+          title="No delivery dates available"
+        />
+      }
+
+      @if (schedulingError()) {
+        <app-flash-message [message]="schedulingError()" type="error" title="Scheduling error" />
+      }
+
+      @if (schedulingLoading()) {
+        <div class="alert alert-info" style="margin-bottom: 16px;">
+          <span class="spin">⟳</span> Loading delivery information...
+        </div>
+      }
+
+      <div class="field" style="margin-bottom: 14px;">
+        <label for="delivery-date">Available delivery dates</label>
+        @if (schedulingInfo()?.availableDates?.length) {
+          <select
+            id="delivery-date"
+            (change)="onDeliveryDateChange($event)"
+            [value]="selectedDate()"
+            [disabled]="schedulingLoading()"
+          >
+            @for (d of schedulingInfo()!.availableDates; track d) {
+              <option [value]="d">{{ d }}</option>
+            }
+          </select>
+          <p class="muted">{{ schedulingInfo()!.availableDates.length }} feasible weekday(s) found.</p>
+        } @else if (!schedulingLoading()) {
+          <p class="muted">No delivery dates are currently feasible. See the reasons above.</p>
+        }
+      </div>
+
+      @if (selectedDate()) {
+        <fieldset style="border: none; padding: 0; margin: 0;">
+          <legend class="field-label-block">
+            Assign one or more trucks for {{ selectedDate() }}
+            (combined ≥ {{ formatVolume(schedulingInfo()?.requiredVolume ?? 0) }}, one delivery per truck per day)
+          </legend>
+          <div class="truck-grid">
+            @for (t of trucks(); track t.id) {
+              <label
+                class="truck-chip"
+                [class.checked]="selectedTruckIds().includes(t.id)"
+                [style.opacity]="schedulingLoading() ? '0.6' : '1'"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="selectedTruckIds().includes(t.id)"
+                  (click)="$event.preventDefault(); toggleTruck(t.id)"
+                  [disabled]="schedulingLoading()"
+                />
+                <span class="code">{{ t.licensePlate }}</span>
+                <span class="muted">{{ formatVolume(t.containerVolume) }}</span>
+              </label>
+            }
+          </div>
+          @if (selectedTruckIds().length) {
+            <p class="muted" style="margin-top: 8px;">
+              Selected: {{ formatVolume(selectedTruckVolume()) }} /
+              {{ formatVolume(schedulingInfo()?.requiredVolume ?? 0) }} required
+            </p>
+          }
+          @if (trucks().length === 0 && !schedulingLoading()) {
+            <p class="muted" style="margin-top: 8px;">All trucks are booked on this date.</p>
+          }
+        </fieldset>
+      }
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="scheduleDelivery()"
+          [disabled]="schedulingLoading() || !schedulingInfo()?.availableDates?.length || selectedTruckIds().length === 0"
+        >
+          {{ schedulingLoading() ? 'Scheduling...' : 'Confirm schedule' }}
+        </button>
+        <button type="button" class="btn-ghost" (click)="closeScheduling()" [disabled]="schedulingLoading()">
+          Cancel
+        </button>
+      </div>
+    </section>
+  }
+</div>
+
+<style>
+  .alert {
+    padding: 12px 16px;
+    border-radius: 4px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+  .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+  .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+  .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+  .order-detail-panel { padding: 16px; background: #fafafa; border-top: 1px solid #eee; }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .detail-row td { padding: 0 !important; background: #fafafa; }
+  .decline-note { color: #c0392b; margin: 0 0 12px; }
+  .items-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .items-table th, .items-table td { padding: 8px; text-align: left; border-bottom: 1px solid #eee; }
+  .spin { display: inline-block; animation: spin 1s linear infinite; margin-right: 8px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  button[disabled] { opacity: 0.6; cursor: not-allowed; }
+</style>

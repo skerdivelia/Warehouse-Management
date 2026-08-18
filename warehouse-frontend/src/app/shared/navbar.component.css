@@ -1,0 +1,85 @@
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  background: var(--color-navy);
+  padding: 0 24px;
+  height: 56px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-display);
+}
+
+.brand-mark {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--color-amber);
+  border: 1.5px solid var(--color-amber);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.brand-name {
+  color: #fff;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.links {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.links a {
+  color: rgba(255,255,255,0.65);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 8px 12px;
+  border-radius: 5px;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.links a:hover { color: #fff; }
+
+.links a.active {
+  color: var(--color-navy);
+  background: var(--color-amber);
+}
+
+.session {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.who {
+  color: rgba(255,255,255,0.85);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: var(--color-navy);
+  background: var(--color-amber);
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+
+.session .btn-ghost {
+  color: rgba(255,255,255,0.65);
+}
+.session .btn-ghost:hover { color: #fff; }

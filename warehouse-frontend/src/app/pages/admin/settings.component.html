@@ -1,0 +1,39 @@
+<app-navbar></app-navbar>
+
+<div class="shell">
+  <h2>System settings</h2>
+  <p class="muted" style="margin-bottom: 20px;">
+    Configure how far ahead managers can schedule deliveries. Weekends are always excluded.
+  </p>
+
+  <app-flash-message
+    [message]="flashMessage()"
+    [type]="flashType()"
+    [title]="flashType() === 'success' ? 'Saved' : 'Something went wrong'"
+  />
+
+  <section class="card">
+    <h3>Delivery scheduling window</h3>
+    <p class="muted">
+      Managers see feasible delivery dates from <strong>tomorrow</strong> up to this many days ahead
+      (maximum 30). Example: setting <strong>3</strong> means the next 3 calendar days in the window
+      — only weekdays with enough free truck capacity count as available.
+    </p>
+
+    <form [formGroup]="windowForm" class="field-row" style="align-items: flex-end; margin-top: 16px;">
+      <div class="field" style="max-width: 160px;">
+        <label>Window (days)</label>
+        <input type="number" formControlName="days" min="1" max="30" />
+      </div>
+      <button type="button" class="btn-primary" (click)="save()" [disabled]="windowForm.invalid">
+        Save
+      </button>
+    </form>
+
+    @if (currentWindow() !== null) {
+      <p class="muted" style="margin-top: 12px;">
+        Current value: <strong>{{ currentWindow() }}</strong> day(s)
+      </p>
+    }
+  </section>
+</div>

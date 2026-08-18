@@ -1,0 +1,122 @@
+.login-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-navy);
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.02) 0 2px, transparent 2px 26px);
+  padding: 24px;
+}
+
+.manifest-panel {
+  width: 100%;
+  max-width: 380px;
+  background: var(--color-surface);
+  border-radius: 8px;
+  padding: 28px 28px 22px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+}
+
+.stub {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--color-line);
+  margin-bottom: 14px;
+}
+
+.stub-mark {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--color-amber-dark);
+  border: 1.5px solid var(--color-amber-dark);
+  padding: 2px 6px;
+  border-radius: 3px;
+  transform: rotate(-2deg);
+}
+
+.stub-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 17px;
+}
+
+.stub-copy {
+  color: var(--color-steel);
+  font-size: 13.5px;
+  margin-bottom: 20px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-form .btn-primary {
+  width: 100%;
+  padding: 11px;
+  font-size: 14px;
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: 13px;
+  background: var(--color-danger-bg);
+  padding: 8px 10px;
+  border-radius: 5px;
+  margin: 0;
+}
+
+.demo-row {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--color-line);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.demo-label {
+  font-size: 11.5px;
+  color: var(--color-steel);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: var(--color-neutral-bg);
+  color: var(--color-steel);
+  border: 1px solid var(--color-line);
+}
+.chip:hover {
+  background: var(--color-amber);
+  color: var(--color-navy);
+  border-color: var(--color-amber);
+}
+.forgot-password {
+  margin-top: -2px;
+  text-align: right;
+}
+
+.forgot-password a {
+  color: #e8a23a;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.forgot-password a:hover {
+  color: #f0b14f;
+  text-decoration: underline;
+}

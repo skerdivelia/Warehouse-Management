@@ -1,0 +1,81 @@
+<app-navbar></app-navbar>
+
+<div class="shell">
+  <h2>Inventory</h2>
+  <p class="muted" style="margin-bottom: 20px;">Each item is packed in a cuboid box — volume = length × width × height.</p>
+
+  <app-flash-message
+    [message]="flashMessage()"
+    [type]="flashType()"
+    [title]="flashType() === 'success' ? 'Success' : 'Cannot complete action'"
+  />
+
+  <section class="card">
+    <h3>{{ editingId() ? 'Edit item' : 'Add item' }}</h3>
+    <form [formGroup]="itemForm">
+      <div class="field-row">
+        <div class="field" style="flex: 2;">
+          <label>Name</label>
+          <input formControlName="name" placeholder="e.g. Steel Bolt Box" />
+        </div>
+        <div class="field">
+          <label>Quantity</label>
+          <input formControlName="quantity" type="number" min="0" />
+        </div>
+        <div class="field">
+          <label>Unit price</label>
+          <input formControlName="unitPrice" type="number" min="0.01" step="0.01" />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Length (m)</label>
+          <input formControlName="length" type="number" min="0.01" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Width (m)</label>
+          <input formControlName="width" type="number" min="0.01" step="0.01" />
+        </div>
+        <div class="field">
+          <label>Height (m)</label>
+          <input formControlName="height" type="number" min="0.01" step="0.01" />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-primary" (click)="save()" [disabled]="itemForm.invalid">
+          {{ editingId() ? 'Save changes' : 'Add item' }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn-ghost" (click)="cancelEdit()">Cancel edit</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table>
+      <tr>
+        <th>Name</th>
+        <th>Stock</th>
+        <th>Unit price</th>
+        <th>Volume</th>
+        <th></th>
+      </tr>
+      @for (i of items(); track i.id) {
+        <tr>
+          <td>{{ i.name }}</td>
+          <td class="code">{{ i.quantity }}</td>
+          <td class="code">{{ i.unitPrice }}</td>
+          <td class="code muted">{{ packageVolume(i).toFixed(3) }} m³</td>
+          <td class="row-actions">
+            <button type="button" class="btn-ghost" (click)="startEdit(i)">Edit</button>
+            <button type="button" class="btn-ghost" (click)="delete(i.id)">Delete</button>
+          </td>
+        </tr>
+      }
+    </table>
+    @if (items().length === 0) {
+      <div class="empty-state">No items in inventory yet.</div>
+    }
+  </div>
+</div>

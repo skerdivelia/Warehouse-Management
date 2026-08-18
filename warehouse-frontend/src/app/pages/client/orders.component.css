@@ -1,0 +1,94 @@
+.order-line {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.field select,
+.field input[type="number"],
+.field input[type="date"] {
+  box-sizing: border-box;
+  height: 38px;
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 1.2;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  width: 100%;
+}
+
+/* Reserves the same vertical space under every field, whether it has hint
+   text or not, so controls in the same row line up on an identical row. */
+.hint-slot {
+  display: block;
+  min-height: 16px;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.remove-line {
+  height: 38px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  align-self: flex-start;
+  margin-top: 22px; /* matches label's total height: 16px line-height + 6px margin-bottom */
+}
+
+.filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.filter-row select {
+  width: auto;
+}
+
+.order-number {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.decline-reason {
+  color: var(--color-danger);
+  margin: 0 0 8px;
+}
+
+.items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.items-table td {
+  padding: 6px 8px;
+  font-size: 13.5px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.items-table input {
+  padding: 5px 6px;
+  font-size: 13px;
+}
+
+.add-item-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.add-item-row select {
+  flex: 1;
+}

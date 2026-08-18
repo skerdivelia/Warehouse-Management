@@ -1,0 +1,28 @@
+# Angular
+warehouse-frontend/node_modules/
+warehouse-frontend/.angular/
+warehouse-frontend/dist/
+warehouse-frontend/.vscode/
+
+# Spring Boot
+warehouse-system/target/
+warehouse-system/.idea/
+warehouse-system/data/
+warehouse-system/logs/
+
+# Logs
+*.log
+*.log.gz
+
+# Database
+*.db
+*.trace.db
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

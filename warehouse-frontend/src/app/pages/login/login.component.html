@@ -1,0 +1,56 @@
+<div class="login-screen">
+  <div class="manifest-panel">
+    <div class="stub">
+      <span class="stub-mark">WMS</span>
+      <span class="stub-label">Access Manifest</span>
+    </div>
+    <p class="stub-copy">Sign in to view and manage warehouse orders, inventory and deliveries.</p>
+
+    <form [formGroup]="loginForm" class="login-form">
+      <div class="field">
+        <label for="username">Username</label>
+        <input
+          id="username"
+          formControlName="username"
+          placeholder="e.g. manager"
+          (keyup.enter)="login()"
+        />
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          formControlName="password"
+          type="password"
+          placeholder="••••••••"
+          (keyup.enter)="login()"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="btn-primary"
+        (click)="login()"
+        [disabled]="loading() || loginForm.invalid"
+      >
+        {{ loading() ? 'Signing in…' : 'Sign in' }}
+      </button>
+
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+    </form>
+
+    <div class="back-login">
+      <a routerLink="/forgot-password">Forgot your password?</a>
+    </div>
+
+    <div class="demo-row">
+      <span class="demo-label">Demo access —</span>
+      <button class="chip" (click)="fillDemo('client')">Client</button>
+      <button class="chip" (click)="fillDemo('manager')">Manager</button>
+      <button class="chip" (click)="fillDemo('admin')">Admin</button>
+    </div>
+  </div>
+</div>

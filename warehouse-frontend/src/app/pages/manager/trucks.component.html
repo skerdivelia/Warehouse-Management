@@ -1,0 +1,68 @@
+<app-navbar></app-navbar>
+
+<div class="shell">
+  <h2>Fleet</h2>
+  <p class="muted" style="margin-bottom: 20px;">
+    Each truck completes <strong>one delivery per day</strong> and has a fixed container volume.
+    Select one or more trucks when scheduling if their combined volume covers the order.
+  </p>
+
+  <app-flash-message
+    [message]="flashMessage()"
+    [type]="flashType()"
+    [title]="flashType() === 'success' ? 'Success' : 'Cannot complete action'"
+  />
+
+  <section class="card">
+    <h3>{{ editingId() ? 'Edit truck' : 'Register truck' }}</h3>
+    <form [formGroup]="truckForm">
+      <div class="field-row">
+        <div class="field">
+          <label>Chassis number</label>
+          <input formControlName="chassisNumber" placeholder="CH-0003" />
+        </div>
+        <div class="field">
+          <label>License plate</label>
+          <input formControlName="licensePlate" placeholder="AB-123-CD" />
+        </div>
+        <div class="field">
+          <label>Container volume (m³)</label>
+          <input formControlName="containerVolume" type="number" min="0.1" step="0.1" />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn-primary" (click)="save()" [disabled]="truckForm.invalid">
+          {{ editingId() ? 'Save changes' : 'Add truck' }}
+        </button>
+        @if (editingId()) {
+          <button type="button" class="btn-ghost" (click)="cancelEdit()">Cancel edit</button>
+        }
+      </div>
+    </form>
+  </section>
+
+  <div class="card" style="padding: 0; overflow: hidden;">
+    <table>
+      <tr>
+        <th>Chassis</th>
+        <th>Plate</th>
+        <th>Volume</th>
+        <th></th>
+      </tr>
+      @for (t of trucks(); track t.id) {
+        <tr>
+          <td class="code">{{ t.chassisNumber }}</td>
+          <td class="code">{{ t.licensePlate }}</td>
+          <td class="code muted">{{ t.containerVolume }} m³</td>
+          <td class="row-actions">
+            <button type="button" class="btn-ghost" (click)="startEdit(t)">Edit</button>
+            <button type="button" class="btn-ghost" (click)="delete(t.id)">Delete</button>
+          </td>
+        </tr>
+      }
+    </table>
+    @if (trucks().length === 0) {
+      <div class="empty-state">No trucks registered yet.</div>
+    }
+  </div>
+</div>

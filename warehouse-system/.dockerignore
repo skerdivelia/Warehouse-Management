@@ -1,0 +1,10 @@
+target/
+data/
+logs/
+*.log
+*.db
+.idea/
+*.iml
+.DS_Store
+Dockerfile
+.dockerignore
